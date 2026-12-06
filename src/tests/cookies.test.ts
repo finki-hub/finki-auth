@@ -13,12 +13,9 @@ const context = await getLiveTestContext();
 
 const TEST_CASES = [
   {
-    expectedCookieCount: 3,
-    expectedCookies: [
-      '.AspNetCore.Cookies',
-      '.AspNetCore.CookiesC1',
-      '.AspNetCore.CookiesC2',
-    ],
+    // No count: the site may add cookies of its own (an antiforgery one), and
+    // the sign-in cookie is split into as many chunks as its token needs.
+    expectedCookies: ['.AspNetCore.Cookies', '.AspNetCore.CookiesC1'],
     name: 'Anketi',
     service: Service.ANKETI,
   },

@@ -3,9 +3,8 @@ import { Service } from './lib/Service.js';
 export const SERVICE_URLS = {
   [Service.ANKETI]: 'https://anketi.ukim.mk',
   [Service.CAS]: 'https://cas.finki.ukim.mk/cas',
-  // The bare origin ("/") returns HTTP 500 (a broken server-side index
-  // template); the app — and the logged-in `a#username` marker the validity
-  // check relies on — lives under "/consultations".
+  // The app, and the logout form the validity check looks for, live under
+  // "/consultations".
   [Service.CONSULTATIONS]: 'https://consultations.finki.ukim.mk/consultations',
   [Service.COURSES]: 'https://courses.finki.ukim.mk',
   [Service.DIPLOMAS]: 'https://diplomski.finki.ukim.mk',
@@ -36,13 +35,13 @@ export const SERVICE_LOGIN_URLS = {
 export const SERVICE_SUCCESS_SELECTORS = {
   [Service.ANKETI]: 'a[href="/MicrosoftIdentity/Account/SignOut"]',
   [Service.CAS]: 'div.success',
-  [Service.CONSULTATIONS]: 'a#username',
+  [Service.CONSULTATIONS]: 'form[action="/logout"]',
   [Service.COURSES]: 'span.usertext.me-1',
   [Service.DIPLOMAS]: '#logoutForm > ul > li:nth-child(1) > a',
   [Service.IKNOW]: 'a#ctl00_ctl00_lnkLogOut',
-  [Service.INTERNSHIPS]: 'span.text-white',
+  [Service.INTERNSHIPS]: 'form[action="/logout"]',
   [Service.ISPITI]: 'span.usertext.me-1',
-  [Service.MASTERS]: 'li > a > span',
+  [Service.MASTERS]: 'form[action="/logout"]',
   [Service.OLD_COURSES]: 'span.usertext.mr-1',
 } as const satisfies Record<Exclude<Service, Service.GITLAB>, string>;
 
