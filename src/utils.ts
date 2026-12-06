@@ -27,6 +27,25 @@ export const formatCookieHeader = (
   cookies: ReadonlyArray<{ key: string; value: string }>,
 ): string => cookies.map(({ key, value }) => `${key}=${value}`).join('; ');
 
+// The global fetch, sending the given User-Agent unless a request sets one;
+// the global fetch itself without one. Resolved on every call, so a fetch
+// replaced later is the one used.
+export const identifiedFetch =
+  (userAgent?: string): typeof fetch =>
+  async (input, init) => {
+    if (userAgent === undefined) {
+      return fetch(input, init);
+    }
+
+    const headers = new Headers(init?.headers);
+
+    if (!headers.has('user-agent')) {
+      headers.set('user-agent', userAgent);
+    }
+
+    return fetch(input, { ...init, headers });
+  };
+
 export type CookieValidationResult = {
   redirect?: string;
   status?: number;
@@ -67,12 +86,17 @@ const getSafeGitlabRedirect = (location: null | string) => {
 export const getCookieValidationResult = async ({
   cookieJar,
   service,
+  userAgent,
 }: {
   cookieJar: CookieJar;
   service: Service;
+  userAgent?: string | undefined;
 }): Promise<CookieValidationResult> => {
   if (service === ServiceEnum.GITLAB) {
-    const gitlabFetchWithCookies = makeFetchCookie(fetch, cookieJar);
+    const gitlabFetchWithCookies = makeFetchCookie(
+      identifiedFetch(userAgent),
+      cookieJar,
+    );
     const gitlabResponse = await gitlabFetchWithCookies(
       GITLAB_SESSION_VALIDATION_URL,
       {
@@ -95,7 +119,10 @@ export const getCookieValidationResult = async ({
   const url = SERVICE_URLS[service];
   const userElementSelector = SERVICE_SUCCESS_SELECTORS[service];
 
-  const fetchWithCookies = makeFetchCookie(fetch, cookieJar);
+  const fetchWithCookies = makeFetchCookie(
+    identifiedFetch(userAgent),
+    cookieJar,
+  );
   const response = await fetchWithCookies(url);
 
   const html = await response.text();
@@ -117,11 +144,17 @@ export const getCookieValidationResult = async ({
 export const getCookieValidity = async ({
   cookieJar,
   service,
+  userAgent,
 }: {
   cookieJar: CookieJar;
   service: Service;
+  userAgent?: string | undefined;
 }) => {
-  const result = await getCookieValidationResult({ cookieJar, service });
+  const result = await getCookieValidationResult({
+    cookieJar,
+    service,
+    userAgent,
+  });
 
   return result.valid;
 };
@@ -129,9 +162,11 @@ export const getCookieValidity = async ({
 export const isCookieValid = async ({
   cookies,
   service,
+  userAgent,
 }: {
   cookies: Cookie[];
   service: Service;
+  userAgent?: string | undefined;
 }) => {
   const url = SERVICE_URLS[service];
   const jar = new CookieJar();
@@ -140,15 +175,17 @@ export const isCookieValid = async ({
     await jar.setCookie(cookie, url);
   }
 
-  return getCookieValidity({ cookieJar: jar, service });
+  return getCookieValidity({ cookieJar: jar, service, userAgent });
 };
 
 export const isCookieHeaderValid = async ({
   cookieHeader,
   service,
+  userAgent,
 }: {
   cookieHeader: string;
   service: Service;
+  userAgent?: string | undefined;
 }) => {
   const url = SERVICE_URLS[service];
   const jar = new CookieJar();
@@ -159,5 +196,5 @@ export const isCookieHeaderValid = async ({
     await jar.setCookie(`${key}=${value}`, url);
   }
 
-  return getCookieValidity({ cookieJar: jar, service });
+  return getCookieValidity({ cookieJar: jar, service, userAgent });
 };
