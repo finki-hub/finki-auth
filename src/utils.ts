@@ -92,12 +92,13 @@ export const getCookieValidationResult = async ({
   service: Service;
   userAgent?: string | undefined;
 }): Promise<CookieValidationResult> => {
+  const fetchWithCookies = makeFetchCookie(
+    identifiedFetch(userAgent),
+    cookieJar,
+  );
+
   if (service === ServiceEnum.GITLAB) {
-    const gitlabFetchWithCookies = makeFetchCookie(
-      identifiedFetch(userAgent),
-      cookieJar,
-    );
-    const gitlabResponse = await gitlabFetchWithCookies(
+    const gitlabResponse = await fetchWithCookies(
       GITLAB_SESSION_VALIDATION_URL,
       {
         redirect: 'manual',
@@ -119,10 +120,6 @@ export const getCookieValidationResult = async ({
   const url = SERVICE_URLS[service];
   const userElementSelector = SERVICE_SUCCESS_SELECTORS[service];
 
-  const fetchWithCookies = makeFetchCookie(
-    identifiedFetch(userAgent),
-    cookieJar,
-  );
   const response = await fetchWithCookies(url);
 
   const html = await response.text();

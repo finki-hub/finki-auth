@@ -167,10 +167,7 @@ export class CasAuthentication {
 
   private readonly authenticateAnketi = async (): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(
-      identifiedFetch(this.userAgent),
-      jar,
-    );
+    const fetchWithCookies = this.cookieFetch(jar);
     const casLoginUrl = `${SERVICE_LOGIN_URLS[Service.CAS]}?service=${encodeURIComponent(IKNOW_CAS_SERVICE_URL)}`;
 
     const initialResponse = await fetchWithCookies(casLoginUrl);
@@ -201,10 +198,7 @@ export class CasAuthentication {
     service: Service,
   ): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(
-      identifiedFetch(this.userAgent),
-      jar,
-    );
+    const fetchWithCookies = this.cookieFetch(jar);
     const casLoginUrl = CasAuthentication.getFullLoginUrl(service);
 
     const initialResponse = await fetchWithCookies(casLoginUrl);
@@ -226,10 +220,7 @@ export class CasAuthentication {
 
   private readonly authenticateGitlab = async (): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(
-      identifiedFetch(this.userAgent),
-      jar,
-    );
+    const fetchWithCookies = this.cookieFetch(jar);
     const signInUrl = SERVICE_LOGIN_URLS[Service.GITLAB];
 
     const initialResponse = await fetchWithCookies(signInUrl);
@@ -261,10 +252,7 @@ export class CasAuthentication {
 
   private readonly authenticateIknow = async (): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(
-      identifiedFetch(this.userAgent),
-      jar,
-    );
+    const fetchWithCookies = this.cookieFetch(jar);
     const casLoginUrl = `${SERVICE_LOGIN_URLS[Service.CAS]}?service=${encodeURIComponent(IKNOW_CAS_SERVICE_URL)}`;
 
     const initialResponse = await fetchWithCookies(casLoginUrl);
@@ -302,6 +290,10 @@ export class CasAuthentication {
       ? this.authenticateAnketi()
       : this.authenticateCas(service);
   };
+
+  // A fetch keeping the cookies in the jar, sending the User-Agent.
+  private readonly cookieFetch = (jar: CookieJar) =>
+    makeFetchCookie(identifiedFetch(this.userAgent), jar);
 
   private readonly getFormData = ($: cheerio.CheerioAPI) => {
     const urlSearchParams = new URLSearchParams();
