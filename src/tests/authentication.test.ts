@@ -8,6 +8,7 @@ import {
   SERVICE_URLS,
 } from '../constants.js';
 import { Service } from '../lib/Service.js';
+import { isCookieHeaderValid } from '../utils.js';
 
 const casUrl = SERVICE_LOGIN_URLS[Service.CAS];
 const coursesUrl = SERVICE_LOGIN_URLS[Service.COURSES];
@@ -216,5 +217,78 @@ describe('CasAuthentication shared cookie state', () => {
       'produced no cookies',
     );
     await expect(auth.getCookie(Service.GITLAB)).resolves.toStrictEqual([]);
+  });
+});
+
+describe('the User-Agent', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const userAgent = 'test-app (+https://example.com)';
+  const sentAgents = () =>
+    fetchMock.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get('user-agent'),
+    );
+  const login = () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        response(casUrl, 200, '', ['cas_session=stored; Path=/']),
+      )
+      .mockResolvedValueOnce(response(casUrl, 200))
+      .mockResolvedValueOnce(
+        response(
+          SERVICE_URLS[Service.CAS],
+          200,
+          '<div class="success">ok</div>',
+        ),
+      );
+  };
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('goes with every login and validation request when given', async () => {
+    login();
+    const auth = new CasAuthentication({
+      password: 'password',
+      userAgent,
+      username: 'username',
+    });
+
+    await auth.authenticate(Service.CAS);
+    await auth.isCookieValid(Service.CAS);
+
+    expect(sentAgents()).toStrictEqual([userAgent, userAgent, userAgent]);
+  });
+
+  it('is left to the runtime when not given', async () => {
+    login();
+    const auth = new CasAuthentication({
+      password: 'password',
+      username: 'username',
+    });
+
+    await auth.authenticate(Service.CAS);
+    await auth.isCookieValid(Service.CAS);
+
+    expect(sentAgents()).toStrictEqual([null, null, null]);
+  });
+
+  it('goes with a cookie header check when given', async () => {
+    fetchMock.mockResolvedValueOnce(
+      response(SERVICE_URLS[Service.CAS], 200, '<div class="success">ok</div>'),
+    );
+
+    await isCookieHeaderValid({
+      cookieHeader: 'cas_session=stored',
+      service: Service.CAS,
+      userAgent,
+    });
+
+    expect(sentAgents()).toStrictEqual([userAgent]);
   });
 });

@@ -15,6 +15,7 @@ import {
   formatCookieHeader,
   getCookieValidationResult,
   getCookieValidity,
+  identifiedFetch,
 } from './utils.js';
 
 const getAuthenticationValidationError = (
@@ -41,11 +42,24 @@ export class CasAuthentication {
 
   private readonly password: string;
 
+  private readonly userAgent: string | undefined;
+
   private readonly username: string;
 
-  constructor({ password, username }: { password: string; username: string }) {
+  // userAgent: sent with every request, to name the app; the
+  // runtime's default without it.
+  constructor({
+    password,
+    userAgent,
+    username,
+  }: {
+    password: string;
+    userAgent?: string;
+    username: string;
+  }) {
     this.username = username;
     this.password = password;
+    this.userAgent = userAgent;
   }
 
   private static readonly getFullLoginUrl = (service: Service) =>
@@ -106,6 +120,7 @@ export class CasAuthentication {
       const validation = await getCookieValidationResult({
         cookieJar: jar,
         service,
+        userAgent: this.userAgent,
       });
 
       if (!validation.valid) {
@@ -143,12 +158,16 @@ export class CasAuthentication {
       await jar.setCookie(cookie, serviceLoginUrl);
     }
 
-    return getCookieValidity({ cookieJar: jar, service });
+    return getCookieValidity({
+      cookieJar: jar,
+      service,
+      userAgent: this.userAgent,
+    });
   };
 
   private readonly authenticateAnketi = async (): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(fetch, jar);
+    const fetchWithCookies = this.cookieFetch(jar);
     const casLoginUrl = `${SERVICE_LOGIN_URLS[Service.CAS]}?service=${encodeURIComponent(IKNOW_CAS_SERVICE_URL)}`;
 
     const initialResponse = await fetchWithCookies(casLoginUrl);
@@ -179,7 +198,7 @@ export class CasAuthentication {
     service: Service,
   ): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(fetch, jar);
+    const fetchWithCookies = this.cookieFetch(jar);
     const casLoginUrl = CasAuthentication.getFullLoginUrl(service);
 
     const initialResponse = await fetchWithCookies(casLoginUrl);
@@ -201,7 +220,7 @@ export class CasAuthentication {
 
   private readonly authenticateGitlab = async (): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(fetch, jar);
+    const fetchWithCookies = this.cookieFetch(jar);
     const signInUrl = SERVICE_LOGIN_URLS[Service.GITLAB];
 
     const initialResponse = await fetchWithCookies(signInUrl);
@@ -233,7 +252,7 @@ export class CasAuthentication {
 
   private readonly authenticateIknow = async (): Promise<CookieJar> => {
     const jar = new CookieJar();
-    const fetchWithCookies = makeFetchCookie(fetch, jar);
+    const fetchWithCookies = this.cookieFetch(jar);
     const casLoginUrl = `${SERVICE_LOGIN_URLS[Service.CAS]}?service=${encodeURIComponent(IKNOW_CAS_SERVICE_URL)}`;
 
     const initialResponse = await fetchWithCookies(casLoginUrl);
@@ -271,6 +290,10 @@ export class CasAuthentication {
       ? this.authenticateAnketi()
       : this.authenticateCas(service);
   };
+
+  // A fetch keeping the cookies in the jar, sending the User-Agent.
+  private readonly cookieFetch = (jar: CookieJar) =>
+    makeFetchCookie(identifiedFetch(this.userAgent), jar);
 
   private readonly getFormData = ($: cheerio.CheerioAPI) => {
     const urlSearchParams = new URLSearchParams();
