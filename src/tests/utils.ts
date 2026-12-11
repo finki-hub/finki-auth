@@ -110,7 +110,7 @@ export const probeGitlab = async (): Promise<ProbeResult> => {
   }
 
   if (!result.reachable) {
-    process.stderr.write(`${result.reason}\n`);
+    process.stderr.write(`${result.reason ?? ''}\n`);
   }
 
   return result;
