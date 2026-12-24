@@ -32,11 +32,8 @@ const TEST_CASES = [
     service: Service.COURSES,
   },
   {
-    expectedCookieCount: 2,
-    expectedCookies: [
-      '.AspNet.ApplicationCookie',
-      '__RequestVerificationToken',
-    ],
+    // No count: the site also sets an antiforgery cookie with a generated name.
+    expectedCookies: ['.AspNetCore.Cookies'],
     name: 'Diplomas',
     service: Service.DIPLOMAS,
   },

@@ -13,6 +13,7 @@ import { Service } from './lib/Service.js';
 import {
   type CookieValidationResult,
   formatCookieHeader,
+  getCookieUrl,
   getCookieValidationResult,
   getCookieValidity,
   identifiedFetch,
@@ -107,8 +108,8 @@ export class CasAuthentication {
     this.cookieJars.delete(service);
 
     const jar = await this.authenticateService(service);
-    const serviceLoginUrl = SERVICE_LOGIN_URLS[service];
-    const cookies = await jar.getCookies(serviceLoginUrl);
+    const cookieUrl = getCookieUrl(service);
+    const cookies = await jar.getCookies(cookieUrl);
 
     if (cookies.length === 0) {
       throw new Error(
@@ -127,7 +128,7 @@ export class CasAuthentication {
         throw getAuthenticationValidationError(service, validation);
       }
 
-      const validatedCookies = await jar.getCookies(serviceLoginUrl);
+      const validatedCookies = await jar.getCookies(cookieUrl);
 
       if (validatedCookies.length === 0) {
         throw new Error(
@@ -146,16 +147,16 @@ export class CasAuthentication {
   };
 
   public readonly getCookie = async (service: Service) =>
-    this.cookieJars.get(service)?.getCookies(SERVICE_LOGIN_URLS[service]) ?? [];
+    this.cookieJars.get(service)?.getCookies(getCookieUrl(service)) ?? [];
 
   public readonly isCookieValid = async (service: Service) => {
-    const serviceLoginUrl = SERVICE_LOGIN_URLS[service];
+    const cookieUrl = getCookieUrl(service);
 
     const cookies = await this.getCookie(service);
     const jar = new CookieJar();
 
     for (const cookie of cookies) {
-      await jar.setCookie(cookie, serviceLoginUrl);
+      await jar.setCookie(cookie, cookieUrl);
     }
 
     return getCookieValidity({
