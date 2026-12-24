@@ -194,6 +194,39 @@ describe('CasAuthentication shared cookie state', () => {
     expect(coursesCookies[0]?.value).toBe('courses');
   });
 
+  it('keeps the Secure cookies of a service with an HTTP login URL', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response(casUrl, 200))
+      .mockResolvedValueOnce(
+        response(casUrl, 302, '', [], SERVICE_LOGIN_URLS[Service.DIPLOMAS]),
+      )
+      .mockResolvedValueOnce(
+        response(
+          SERVICE_LOGIN_URLS[Service.DIPLOMAS],
+          301,
+          '',
+          [],
+          SERVICE_URLS[Service.DIPLOMAS],
+        ),
+      )
+      .mockResolvedValueOnce(
+        response(SERVICE_URLS[Service.DIPLOMAS], 200, '', [
+          'session=stored; Path=/; Secure',
+        ]),
+      );
+
+    const auth = new CasAuthentication({
+      password: 'password',
+      username: 'username',
+    });
+
+    await auth.authenticate(Service.DIPLOMAS);
+
+    await expect(auth.buildCookieHeader(Service.DIPLOMAS)).resolves.toBe(
+      'session=stored',
+    );
+  });
+
   it('does not publish a GitLab session deleted during validation', async () => {
     fetchMock
       .mockResolvedValueOnce(response(gitlabSignInUrl, 200, ldapForm))

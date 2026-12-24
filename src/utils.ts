@@ -4,6 +4,7 @@ import { type Cookie, CookieJar } from 'tough-cookie';
 
 import {
   GITLAB_SESSION_VALIDATION_URL,
+  SERVICE_LOGIN_URLS,
   SERVICE_SUCCESS_SELECTORS,
   SERVICE_URLS,
 } from './constants.js';
@@ -45,6 +46,11 @@ export const identifiedFetch =
 
     return fetch(input, { ...init, headers });
   };
+
+// The URL a service's cookies are read under. Always HTTPS, even when the login
+// URL is HTTP: a jar withholds Secure cookies from HTTP URLs.
+export const getCookieUrl = (service: Service): string =>
+  SERVICE_LOGIN_URLS[service].replace('http://', 'https://');
 
 export type CookieValidationResult = {
   redirect?: string;
